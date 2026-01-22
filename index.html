@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goyaga Travel Booking</title>
+    <link rel="icon" href="download.png" type="image/x-icon">
+    <style>
+
+        :root{--accent:#009a9e;--muted:#999;--bg:#f6f8f9;--card:#fff}
+        *{box-sizing:border-box;font-family:Segoe UI, Roboto, Arial, sans-serif}
+        body{margin:0;background:var(--bg);color:#222}
+        .container{display:flex;min-height:100vh}
+        .sidebar{width:260px;background:#06202a;color:#cfecef;padding:20px;flex-shrink:0}
+        .logo{font-size:20px;font-weight:700;margin-bottom:18px}
+        .menu-section{margin-top:18px}
+        .menu-label{font-size:12px;color:var(--muted);margin-bottom:8px}
+        .menu-item{padding:8px 10px;border-radius:6px;cursor:pointer;color:#d9fbfa}
+        .menu-item:not(.active):hover{background:rgba(255,255,255,0.03)}
+        .menu-item.active{background:rgba(0,154,158,0.12);color:var(--accent);font-weight:600}
+
+        .main-content{flex:1;padding:20px}
+        .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+        .header-icons{display:flex;align-items:center;gap:12px}
+        .icon-button{background:#fff;padding:6px;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,0.06)}
+        .user-profile{display:flex;align-items:center;gap:8px}
+        .avatar{width:36px;height:36px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+
+        /* Mobile hamburger and off-canvas sidebar */
+        .hamburger{display:none;background:transparent;border:0;color:#063234;font-size:22px;padding:6px 8px;border-radius:8px;cursor:pointer}
+        .sidebar{transition:transform .28s ease,box-shadow .28s}
+        .sidebar-overlay{display:none}
+
+        .tab-nav{display:flex;gap:10px;margin-bottom:14px}
+        .tab-item{padding:8px 14px;border-radius:999px;background:#fff;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.04)}
+        .tab-item.active{background:var(--accent);color:#fff}
+
+        .search-section{background:var(--card);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(13,38,43,0.06);margin-bottom:20px}
+        .search-tabs{display:flex;gap:8px;margin-bottom:12px}
+        .search-tab{padding:6px 10px;border-radius:8px;background:#f1f5f6;cursor:pointer}
+        .search-tab.active{background:var(--accent);color:#fff}
+        .form-row{display:flex;gap:12px;flex-wrap:wrap}
+        .form-group{flex:1;min-width:160px;display:flex;flex-direction:column}
+        label{font-size:12px;color:var(--muted);margin-bottom:6px}
+        input,select{padding:8px;border-radius:6px;border:1px solid #e6eef0}
+        .btn{padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+        .btn-search{background:var(--accent);color:#fff}
+        .btn-secondary{background:#fff;border:1px solid #e6eef0}
+
+        .hotel-rating{margin-top:12px;display:flex;gap:8px;align-items:center}
+        .rating-btn{padding:6px 8px;border-radius:6px;border:1px solid #e6eef0;background:#fff;cursor:pointer}
+        .rating-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+        .results-section{margin-top:20px}
+        .flight-card{display:flex;gap:18px;align-items:center;padding:14px;background:var(--card);border-radius:10px;margin-bottom:12px;box-shadow:0 4px 14px rgba(13,38,43,0.03)}
+        .flight-logo{width:52px;height:52px;border-radius:8px;background:#eaf6f6;display:flex;align-items:center;justify-content:center;font-weight:700}
+        .price-section{margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+        .price{font-weight:700;color:#0b6b6f}
+        .select-btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+        .baggage-info{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+        .baggage-item{font-size:12px;padding:4px 8px;border-radius:6px;background:#f3fbfb}
+        .baggage-item.not-allowed{opacity:0.45}
+
+        .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:999}
+        .modal{background:#fff;padding:18px;border-radius:10px;min-width:300px;max-width:90%;box-shadow:0 12px 40px rgba(2,17,20,0.4)}
+        .modal h3{margin:0 0 8px}
+        .modal .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+
+        @media (max-width:900px){
+            .hamburger{display:inline-flex}
+            .sidebar{position:fixed;left:0;top:0;height:100vh;transform:translateX(-110%);width:260px;z-index:1000}
+            .sidebar.open{transform:translateX(0)}
+            .container{flex-direction:column}
+            .flight-card{flex-direction:column;align-items:flex-start}
+            .price-section{align-self:stretch;text-align:left}
+            .sidebar-overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:900;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s}
+            .sidebar-overlay.active{opacity:1;visibility:visible}
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">
+                <span style="color: #04cde8;">goyaga</span>
+            </div>
+
+            <div class="menu-section">
+                <div class="menu-label">Menu</div>
+                <div class="menu-item active">📊 Dashboard</div>
+                <div class="menu-item">📋 Leads <span class="badge">26445</span></div>
+                <div class="menu-item">🗺️ Itineraries</div>
+                <div class="menu-item">⭐ Google Reviews</div>
+                <div class="menu-item">🎟️ Vouchers</div>
+                <div class="menu-item">👤 Accounts</div>
+                <div class="menu-item">📊 Reports</div>
+                <div class="menu-item">💬 Customer Support</div>
+            </div>
+
+            <div class="menu-section">
+                <div class="menu-label">User Control</div>
+                <div class="menu-item">⚙️ User Settings</div>
+                <div class="menu-item">🔧 Masters Settings</div>
+                <div class="menu-item">👥 HRM</div>
+                <div class="menu-item">💰 Assets Management</div>
+            </div>
+
+            <div class="menu-section">
+                <div class="menu-label">Participants</div>
+                <div class="menu-item">👨‍👩‍👧 Itinerary Customers</div>
+                <div class="menu-item">🤝 Partners</div>
+                <div class="menu-item">🏢 Suppliers</div>
+            </div>
+
+            <div class="menu-section">
+                <div class="menu-label">Miscellaneous</div>
+                <div class="menu-item">📱 Mobile App</div>
+                <div class="menu-item">🎨 Templates</div>
+            </div>
+        </div>
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()" aria-hidden="true"></div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <button class="hamburger" aria-label="Open menu" onclick="toggleSidebar()">☰</button>
+                <div></div>
+                <div class="header-icons">
+                    <span class="icon-button">🔔</span>
+                    <span class="icon-button">💬</span>
+                    <span class="icon-button">⚙️</span>
+                    <div class="user-profile">
+                        <div class="avatar">AK</div>
+                        <span>Ajith Kumar Puli</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Holiday Type Tabs -->
+            <div class="tab-nav">
+                <div class="tab-item active" onclick="switchTab(this, 'indian')">Indian Holidays</div>
+                <div class="tab-item" onclick="switchTab(this, 'international')">International Holidays</div>
+            </div>
+
+            <!-- Search Section -->
+            <div class="search-section">
+                <!-- Package Type Tabs -->
+                <div class="search-tabs">
+                    <div class="search-tab active" onclick="switchSearchTab(this, 'with-flights')">Package with Flights</div>
+                    <div class="search-tab" onclick="switchSearchTab(this, 'without-flights')">Package without Flights</div>
+                </div>
+
+                <!-- Search Form -->
+                <form id="searchForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Destination</label>
+                            <input type="text" placeholder="City" value="">
+                        </div>
+                        <div class="form-group">
+                            <label>Departure Date</label>
+                            <input type="date" value="2025-03-12">
+                        </div>
+                        <div class="form-group">
+                            <label>Return Date</label>
+                            <input type="date" value="2025-03-17">
+                        </div>
+                        <div class="form-group">
+                            <label>Travelers</label>
+                            <select>
+                                <option>2 Adults, 2 Children</option>
+                                <option>1 Adult, 1 Child</option>
+                                <option>3 Adults</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-search" type="button">🔍</button>
+                    </div>
+
+                    <div class="hotel-rating">
+                        <label>Hotel Standard:</label>
+                        <button type="button" class="rating-btn" onclick="selectRating(this, 3)">3.0</button>
+                        <button type="button" class="rating-btn" onclick="selectRating(this, 4)">4.0</button>
+                        <button type="button" class="rating-btn active" onclick="selectRating(this, 5)">5.0</button>
+                    </div>
+
+                    <div class="second-row">
+                        <div class="form-group">
+                            <label>From</label>
+                            <input type="text" placeholder="Rajiv Gandhi International Airport (HYD), Hyderabad, India" value="">
+                        </div>
+                        <div class="form-group">
+                            <label>To</label>
+                            <input type="text" placeholder="Mopa Airport India (GOA), Goa, India" value="">
+                        </div>
+                        <div class="button-group">
+                            <button class="btn btn-secondary" type="button">➕ Add Lunch</button>
+                            <button class="btn btn-secondary" type="button">🍽️ Add Dinner</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Flight Results -->
+            <div class="results-section">
+                <h3 style="margin-bottom: 20px;">Available Flights</h3>
+
+                <!-- Departure Flight 1 -->
+                <div class="flight-card">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <div class="flight-logo air-india-logo">AI</div>
+                        <div>
+                            <div style="font-weight: bold; margin-bottom: 5px;">Air India Express</div>
+                            <div style="font-size: 12px; color: #999;">AI 6E5287</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div class="flight-time">
+                                <span class="departure-time">11:30</span>
+                                <span class="flight-arrow">→</span>
+                                <span class="arrival-time">18:55</span>
+                            </div>
+                            <div class="flight-duration">12h 05m • 1 Stop</div>
+                            <div style="margin-top: 10px; font-size: 12px;">
+                                <div>Outbound: Hyderabad(HYD)</div>
+                                <div>Departure: 12:05</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="price-section">
+                        <div class="price">₹105,300.00</div>
+                        <button class="select-btn">Select</button>
+                        <div class="baggage-info">
+                            <div class="baggage-item allowed">Hand Baggage - 7 kg</div>
+                            <div class="baggage-item allowed">Check-in Baggage</div>
+                            <div class="baggage-item allowed">Refundable</div>
+                            <div class="baggage-item allowed">Meals</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Departure Flight 2 -->
+                <div class="flight-card">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <div class="flight-logo air-india-logo">AI</div>
+                        <div>
+                            <div style="font-weight: bold; margin-bottom: 5px;">Air India</div>
+                            <div style="font-size: 12px; color: #999;">AI 2879 TC</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div class="flight-time">
+                                <span class="departure-time">11:30</span>
+                                <span class="flight-arrow">→</span>
+                                <span class="arrival-time">18:55</span>
+                            </div>
+                            <div class="flight-duration">12h 05m • Direct</div>
+                            <div style="margin-top: 10px; font-size: 12px;">
+                                <div>Outbound: Hyderabad(HYD)</div>
+                                <div>Departure: 12:05</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="price-section">
+                        <div class="price">₹105,300.00</div>
+                        <button class="select-btn">Select</button>
+                        <div class="baggage-info">
+                             <div class="baggage-item allowed">Hand Baggage - 7 kg</div>
+                             <div class="baggage-item allowed">Check-in Baggage</div>
+                             <div class="baggage-item not-allowed">Refundable</div>
+                             <div class="baggage-item allowed">Meals</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Departure Flight 3 -->
+                <div class="flight-card">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <div class="flight-logo indigo-logo">6E</div>
+                        <div>
+                            <div style="font-weight: bold; margin-bottom: 5px;">IndiGo</div>
+                            <div style="font-size: 12px; color: #999;">6E 424 541 6E 644 Sgt</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div class="flight-time">
+                                 <span class="departure-time">20:50</span>
+                                 <span class="flight-arrow">→</span>
+                                 <span class="arrival-time">06:20</span>
+                            </div>
+                            <div class="flight-duration">12h 50m • 1 Stop</div>
+                            <div style="margin-top: 10px; font-size: 12px;">
+                                <div>Outbound: Hyderabad(HYD)</div>
+                                <div>Departure: 20:50</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="price-section">
+                        <div class="price">₹113,300.00</div>
+                        <button class="select-btn">Select</button>
+                        <div class="baggage-info">
+                            <div class="baggage-item allowed">Hand Baggage - 7 kg</div>
+                            <div class="baggage-item allowed">Check-in Baggage</div>
+                            <div class="baggage-item allowed">Refundable</div>
+                            <div class="baggage-item allowed">Meals</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Departure Flight 4 -->
+                <div class="flight-card">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <div class="flight-logo star-logo">S5</div>
+                        <div>
+                            <div style="font-weight: bold; margin-bottom: 5px;">Star Air</div>
+                            <div style="font-size: 12px; color: #999;">S5 212 T0213 H5 210 T02</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div class="flight-time">
+                                <span class="departure-time">09:50</span>
+                                <span class="flight-arrow">→</span>
+                                <span class="arrival-time">17:55</span>
+                            </div>
+                            <div class="flight-duration">8h 05m • 1 Stop</div>
+                            <div style="margin-top: 10px; font-size: 12px;">
+                                <div>Outbound: Hyderabad(HYD)</div>
+                                <div>Departure: 09:50</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="price-section">
+                        <div class="price">₹113,300.00</div>
+                        <button class="select-btn">Select</button>
+                        <div class="baggage-info">
+                            <div class="baggage-item allowed">Hand Baggage - 7 kg</div>
+                            <div class="baggage-item allowed">Check-in Baggage</div>
+                            <div class="baggage-item allowed">Refundable</div>
+                            <div class="baggage-item allowed">Meals</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function(){
+            // menu highlight
+            document.querySelectorAll('.menu-item').forEach(function(m){
+                m.addEventListener('click', function(){
+                    document.querySelectorAll('.menu-item').forEach(function(x){ x.classList.remove('active'); });
+                    m.classList.add('active');
+                });
+            });
+
+            // select button -> modal
+            document.querySelectorAll('.select-btn').forEach(function(btn){
+                btn.addEventListener('click', function(){
+                    var card = btn.closest('.flight-card');
+                    var titleEl = card.querySelector('div > div:nth-child(2)') || card.querySelector('.flight-logo');
+                    var title = titleEl ? titleEl.innerText.trim() : 'Selected flight';
+                    var price = card.querySelector('.price') ? card.querySelector('.price').innerText : '';
+                    showModal(title, price);
+                });
+            });
+        });
+
+        function switchTab(el, id){
+            document.querySelectorAll('.tab-item').forEach(function(t){ t.classList.remove('active'); });
+            el.classList.add('active');
+        }
+
+        function switchSearchTab(el, id){
+            document.querySelectorAll('.search-tab').forEach(function(t){ t.classList.remove('active'); });
+            el.classList.add('active');
+        }
+
+        function selectRating(el, rating){
+            document.querySelectorAll('.rating-btn').forEach(function(b){ b.classList.remove('active'); });
+            el.classList.add('active');
+        }
+
+        function showModal(title, price){
+            var overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `
+                <div class="modal" role="dialog" aria-modal="true">
+                    <h3>${escapeHtml(title)}</h3>
+                    <div><strong>Price:</strong> ${escapeHtml(price)}</div>
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" id="modalCancel">Cancel</button>
+                        <button class="btn select-btn" id="modalConfirm">Confirm</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            // lock scroll while modal is open
+            document.body.style.overflow = 'hidden';
+            overlay.addEventListener('click', function(e){ if(e.target === overlay){ overlay.remove(); document.body.style.overflow = ''; } });
+            document.getElementById('modalCancel').addEventListener('click', function(){ overlay.remove(); document.body.style.overflow = ''; });
+            document.getElementById('modalConfirm').addEventListener('click', function(){
+                overlay.remove();
+                document.body.style.overflow = '';
+                alert('Flight confirmed — proceeding to booking flow.');
+            });
+        }
+
+        // Sidebar toggle for mobile (open/close + overlay + scroll lock)
+        function toggleSidebar(){
+            var sb = document.querySelector('.sidebar');
+            var ov = document.getElementById('sidebarOverlay');
+            if(sb && !sb.classList.contains('open')){
+                sb.classList.add('open');
+                if(ov) ov.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            } else {
+                closeSidebar();
+            }
+        }
+
+        function closeSidebar(){
+            var sb = document.querySelector('.sidebar');
+            var ov = document.getElementById('sidebarOverlay');
+            if(sb) sb.classList.remove('open');
+            if(ov) ov.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // Ensure sidebar is closed when switching to desktop
+        window.addEventListener('resize', function(){ if(window.innerWidth > 900){ closeSidebar(); } });
+
+        function escapeHtml(s){ if(!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    </script>
+</body>
+</html>
